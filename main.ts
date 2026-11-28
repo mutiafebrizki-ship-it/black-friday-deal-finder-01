@@ -67,12 +67,17 @@ function pickOutputDir(root: string): string {
 }
 
 // Empty the output directory (or create it) so a stale earlier run can
-// never leak files into this hand-in.
+// never leak files into this hand-in. The directory itself is never
+// removed: in the grader it is a bind mount, and deleting a mount point
+// fails, so only the entries inside it are cleared.
 function resetDir(dir: string): void {
-  if (existsSync(dir)) {
-    rmSync(dir, { recursive: true, force: true });
+  if (!existsSync(dir)) {
+    mkdirSync(dir, { recursive: true });
+    return;
   }
-  mkdirSync(dir, { recursive: true });
+  for (const entry of readdirSync(dir)) {
+    rmSync(join(dir, entry), { recursive: true, force: true });
+  }
 }
 
 // Copy a tree, entries in sorted order so the copy is deterministic.
